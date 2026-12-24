@@ -1,0 +1,132 @@
+{
+  "name": "Practice 7.2 — Issue Classifier",
+  "nodes": [
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "title"
+            },
+            {
+              "name": "body"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        0
+      ],
+      "id": "d56e81c9-ae48-414a-ad6c-f218e9e9d6c3",
+      "name": "When Executed by Another Workflow"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Classify this GitHub Issue into one type.\n\nTypes:\n- bug: something works incorrectly; has steps, expected vs actual, version.\n- task: a question about existing functionality; answered by a comment or docs link.\n- feature: a request for new behavior and why it is needed.\n- unknown: too vague to decide, or mixes several types.\n\nGive confidence from 0 to 1: how sure you are about the type.\n\nTitle: {{ $json.title }}\nBody: {{ $json.body }}",
+        "hasOutputParser": true
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.4,
+      "position": [
+        272,
+        0
+      ],
+      "id": "bef7d7ae-cf3b-48b9-ae06-28929347878b",
+      "name": "AI-классификатор",
+      "retryOnFail": true,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "deepseek-v4.1-flash-1017",
+          "mode": "list",
+          "cachedResultName": "deepseek-v4.1-flash-1017"
+        },
+        "options": {
+          "temperature": 0
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        208,
+        224
+      ],
+      "id": "0ecf786e-8ee4-4441-a1a5-af98587ca45a",
+      "name": "Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "SnAytrtHpiaAm2cw",
+          "name": "Unnamed credential"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\n  \"type\": \"bug\",\n  \"confidence\": 0.91\n}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.2,
+      "position": [
+        384,
+        224
+      ],
+      "id": "b36648a6-3424-4b14-b168-2536e6948491",
+      "name": "Structured Output Parser"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI-классификатор",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "AI-классификатор",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "AI-классификатор",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "aba6bb6c-369e-49ac-b72b-e2f1a782d2d4",
+  "meta": {
+    "instanceId": "68dbbb4e8fa686c3fd4e9982ade6836edb66976f207553e7ac22df961581c78c"
+  },
+  "nodeGroups": [],
+  "id": "b26UYw00yrw254fP",
+  "tags": []
+}

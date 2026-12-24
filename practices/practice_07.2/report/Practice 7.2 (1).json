@@ -1,0 +1,978 @@
+{
+  "name": "Practice 7.2",
+  "nodes": [
+    {
+      "parameters": {
+        "owner": {
+          "__rl": true,
+          "value": "kSannux",
+          "mode": "name"
+        },
+        "repository": {
+          "__rl": true,
+          "value": "https://github.com/kSannux/ITMOv2",
+          "mode": "url"
+        },
+        "events": [
+          "issues"
+        ],
+        "options": {}
+      },
+      "type": "n8n-nodes-base.githubTrigger",
+      "typeVersion": 1,
+      "position": [
+        -512,
+        192
+      ],
+      "id": "109d9531-8e0c-47fd-9270-730a90102e3e",
+      "name": "Github Trigger",
+      "webhookId": "b1958c2c-c671-4a89-bbdd-5f788e341ca4",
+      "credentials": {
+        "githubApi": {
+          "id": "JaAQ86T6iVIGI1wj",
+          "name": "GitHub account 8"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "190fb1a9-caa5-43ea-82f1-968996cf548f",
+              "leftValue": "={{ $json.body.action }}",
+              "rightValue": "opened",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -304,
+        192
+      ],
+      "id": "8248324c-0632-4960-aaba-aed40d86e7dd",
+      "name": "Только opened"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "7bfe42f1-38cc-4a36-a663-d7cd5a436047",
+              "name": "route",
+              "value": "={{\n  $json.output.confidence >= 0.8 &&\n  ['bug', 'task', 'feature'].includes($json.output.type)\n    ? $json.output.type\n    : 'unknown'\n}}",
+              "type": "string"
+            },
+            {
+              "id": "ca0d446f-cf24-4d1b-85b5-558c74735d21",
+              "name": "type",
+              "value": "={{ $json.output.type }}",
+              "type": "string"
+            },
+            {
+              "id": "e77e4b4e-a1cc-4576-ab71-65a72f782e17",
+              "name": "confidence",
+              "value": "={{ $json.output.confidence }}",
+              "type": "number"
+            },
+            {
+              "id": "746f76a4-32f8-4d18-b864-ff7843d67f72",
+              "name": "number",
+              "value": "={{ $('Github Trigger').item.json.body.issue.number }}",
+              "type": "number"
+            },
+            {
+              "id": "2cc79d03-a3a7-452f-a3a3-eaf9ef68c6c5",
+              "name": "login",
+              "value": "={{ $('Github Trigger').item.json.body.issue.user.login }}",
+              "type": "string"
+            },
+            {
+              "id": "90d08a79-fa8c-41aa-a4b7-2c4e3a1dcd87",
+              "name": "association",
+              "value": "={{ $('Github Trigger').item.json.body.issue.author_association }}",
+              "type": "string"
+            },
+            {
+              "id": "6c0d707b-fa91-4efe-abe4-e897c086bbf7",
+              "name": "owner",
+              "value": "={{ $('Github Trigger').item.json.body.repository.owner.login }}",
+              "type": "string"
+            },
+            {
+              "id": "d8da5b32-6460-4b16-bbad-0bedf07ec829",
+              "name": "repo",
+              "value": "={{ $('Github Trigger').item.json.body.repository.name }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        352,
+        192
+      ],
+      "id": "5331b92c-85a4-4472-95fb-c4e4bcb4cefa",
+      "name": "Маршрут"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "d1ac8af8-2fac-4b2f-bd93-46f83db41fdf",
+                    "leftValue": "={{ $json.route }}",
+                    "rightValue": "bug",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "bug"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "41fcc199-d8a1-4b3d-b4cf-ced730636343",
+                    "leftValue": "={{ $json.route }}",
+                    "rightValue": "task",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "task"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "1ef6e156-ef2c-4af2-a31c-b3fc9b517896",
+                    "leftValue": "={{ $json.route }}",
+                    "rightValue": "feature",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "feature"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "8255ec61-625e-45f0-9cd6-acb1e51cc0fa",
+                    "leftValue": "={{ $json.route }}",
+                    "rightValue": "unknown",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "unknown"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        592,
+        96
+      ],
+      "id": "13c86e0f-d31f-44c1-9174-159fed4368ae",
+      "name": "Switch по типу"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://api.github.com/repos/{{ $('Маршрут').item.json.owner }}/{{ $('Маршрут').item.json.repo }}/issues/{{ $('Маршрут').item.json.number }}/labels",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/vnd.github+json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\"labels\": [\"bug\"]}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        832,
+        -112
+      ],
+      "id": "4702c38d-da4e-4d31-b21b-092d7bdccae1",
+      "name": "Лейбл bug",
+      "credentials": {
+        "githubApi": {
+          "id": "JaAQ86T6iVIGI1wj",
+          "name": "GitHub account 8"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://api.github.com/repos/{{ $('Маршрут').item.json.owner }}/{{ $('Маршрут').item.json.repo }}/issues/{{ $('Маршрут').item.json.number }}/labels",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/vnd.github+json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\"labels\": [\"task\"]}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        832,
+        48
+      ],
+      "id": "135e73c6-5c85-4e61-8390-9045c6a16bf7",
+      "name": "Лейбл task",
+      "credentials": {
+        "githubApi": {
+          "id": "JaAQ86T6iVIGI1wj",
+          "name": "GitHub account 8"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://api.github.com/repos/{{ $('Маршрут').item.json.owner }}/{{ $('Маршрут').item.json.repo }}/issues/{{ $('Маршрут').item.json.number }}/labels",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/vnd.github+json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\"labels\": [\"feature-request\"]}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        832,
+        208
+      ],
+      "id": "daa56397-e397-4e66-8576-6af1e8b906b2",
+      "name": "Лейбл feature-request",
+      "credentials": {
+        "githubApi": {
+          "id": "JaAQ86T6iVIGI1wj",
+          "name": "GitHub account 8"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://api.github.com/repos/{{ $('Маршрут').item.json.owner }}/{{ $('Маршрут').item.json.repo }}/issues/{{ $('Маршрут').item.json.number }}/labels",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/vnd.github+json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\"labels\": [\"needs-triage\"]}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        832,
+        384
+      ],
+      "id": "d803dfa5-0c5f-42fe-8792-dc9fb2d012d0",
+      "name": "Лейбл needs-triage",
+      "credentials": {
+        "githubApi": {
+          "id": "JaAQ86T6iVIGI1wj",
+          "name": "GitHub account 8"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://api.github.com/repos/{{ $('Маршрут').item.json.owner }}/{{ $('Маршрут').item.json.repo }}/issues/{{ $('Маршрут').item.json.number }}/comments",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/vnd.github+json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ body: 'Спасибо за баг-репорт! Мы посмотрим. Если ещё не указали — добавьте, пожалуйста, шаги воспроизведения, ожидаемое и фактическое поведение и версию Python.' }) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1072,
+        -112
+      ],
+      "id": "8b612a03-fe1f-43ab-9ae3-91200b548e58",
+      "name": "Ответ bug",
+      "credentials": {
+        "githubApi": {
+          "id": "JaAQ86T6iVIGI1wj",
+          "name": "GitHub account 8"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://api.github.com/repos/{{ $('Маршрут').item.json.owner }}/{{ $('Маршрут').item.json.repo }}/issues/{{ $('Маршрут').item.json.number }}/comments",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/vnd.github+json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ body: 'Спасибо за вопрос! Загляните в README — возможно, ответ уже там. Если нет, мейнтейнер ответит здесь.' }) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1072,
+        48
+      ],
+      "id": "9fe02279-33c0-4dfc-94c1-eff0a731d5b0",
+      "name": "Ответ task",
+      "credentials": {
+        "githubApi": {
+          "id": "JaAQ86T6iVIGI1wj",
+          "name": "GitHub account 8"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://api.github.com/repos/{{ $('Маршрут').item.json.owner }}/{{ $('Маршрут').item.json.repo }}/issues/{{ $('Маршрут').item.json.number }}/comments",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/vnd.github+json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ body: 'Спасибо за идею! Мы добавили её в список запросов. Расскажите, пожалуйста, какую задачу она решает — это поможет с приоритетом.' }) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1072,
+        208
+      ],
+      "id": "c54fc3cf-a89a-4c74-bd31-71f44a8e5c9d",
+      "name": "Ответ feature",
+      "credentials": {
+        "githubApi": {
+          "id": "JaAQ86T6iVIGI1wj",
+          "name": "GitHub account 8"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "23dcf0fd-c9ab-4bf7-bce1-7a470dc304b2",
+              "leftValue": "={{ $json.association }}",
+              "rightValue": "NONE",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        592,
+        592
+      ],
+      "id": "74db05ea-7078-4302-8ff7-dad3f71cfb7c",
+      "name": "Новичок? (NONE)"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://api.github.com/repos/{{ $('Маршрут').item.json.owner }}/{{ $('Маршрут').item.json.repo }}/issues/{{ $('Маршрут').item.json.number }}/labels",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/vnd.github+json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\"labels\": [\"first-time-contributor\"]}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        832,
+        576
+      ],
+      "id": "76d4a335-9b01-4c8e-b82f-98703459470a",
+      "name": "Лейбл first-time-contributor",
+      "credentials": {
+        "githubApi": {
+          "id": "JaAQ86T6iVIGI1wj",
+          "name": "GitHub account 8"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://api.github.com/repos/{{ $('Маршрут').item.json.owner }}/{{ $('Маршрут').item.json.repo }}/issues/{{ $('Маршрут').item.json.number }}/comments",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/vnd.github+json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ body: 'Привет, @' + $('Маршрут').item.json.login + '! Рады вашему первому Issue. Как оформлять баги и идеи — в CONTRIBUTING.md: https://github.com/' + $('Маршрут').item.json.owner + '/' + $('Маршрут').item.json.repo + '/blob/main/CONTRIBUTING.md' }) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1072,
+        576
+      ],
+      "id": "e7f91bf3-7e8e-4a7d-976a-91efb3512331",
+      "name": "Приветствие",
+      "credentials": {
+        "githubApi": {
+          "id": "JaAQ86T6iVIGI1wj",
+          "name": "GitHub account 8"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## Маршрут\nconfidence < 0.8 → route = unknown → needs-triage **без комментария**.\nОстальные поля — из триггера, чтобы ноды дальше не лезли в `$('Github Trigger')`.",
+        "height": 200,
+        "width": 300,
+        "color": 4
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        144,
+        640
+      ],
+      "id": "3ca1bcce-47f2-4e3e-8510-8e3a1cbe1218",
+      "name": "Sticky Note1"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "b26UYw00yrw254fP",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/b26UYw00yrw254fP",
+          "cachedResultName": "Practice 7.2 — Issue Classifier"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "title": "={{ $json.body.issue.title }}",
+            "body": "={{ $json.body.issue.body ?? '' }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "title",
+              "displayName": "title",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "body",
+              "displayName": "body",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        160,
+        192
+      ],
+      "id": "88bc8777-69f0-4290-b95f-ffc03ddb131f",
+      "name": "Вызов классификатора"
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "value": "8LD0jJqvud8VOEPk",
+          "mode": "list",
+          "cachedResultName": "processed_issues",
+          "cachedResultUrl": "/projects/RrkBnJPtOyPLjOPc/datatables/8LD0jJqvud8VOEPk"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "issue_id": "={{ String($('Github Trigger').first().json.body.issue.id) }}",
+            "author": "={{ $('Маршрут').first().json.login }}",
+            "type": "={{ $('Маршрут').first().json.route }}",
+            "confidence": "={{ $('Маршрут').first().json.confidence }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "issue_id",
+              "displayName": "issue_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "author",
+              "displayName": "author",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "type",
+              "displayName": "type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "confidence",
+              "displayName": "confidence",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1456,
+        240
+      ],
+      "id": "0714a5ba-4bdf-491a-a47e-19abf7b83d55",
+      "name": "Сохранить Issue",
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "operation": "rowNotExists",
+        "dataTableId": {
+          "__rl": true,
+          "value": "8LD0jJqvud8VOEPk",
+          "mode": "list",
+          "cachedResultName": "processed_issues",
+          "cachedResultUrl": "/projects/RrkBnJPtOyPLjOPc/datatables/8LD0jJqvud8VOEPk"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "issue_id",
+              "keyValue": "={{ String($json.body.issue.id) }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        -32,
+        192
+      ],
+      "id": "4997e82a-7182-4f41-bb44-49d54e52fb50",
+      "name": "Проверка дубликата",
+      "alwaysOutputData": true
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Github Trigger": {
+      "main": [
+        [
+          {
+            "node": "Только opened",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Только opened": {
+      "main": [
+        [
+          {
+            "node": "Проверка дубликата",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Маршрут": {
+      "main": [
+        [
+          {
+            "node": "Switch по типу",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Новичок? (NONE)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch по типу": {
+      "main": [
+        [
+          {
+            "node": "Лейбл bug",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Лейбл task",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Лейбл feature-request",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Лейбл needs-triage",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Лейбл bug": {
+      "main": [
+        [
+          {
+            "node": "Ответ bug",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Лейбл task": {
+      "main": [
+        [
+          {
+            "node": "Ответ task",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Лейбл feature-request": {
+      "main": [
+        [
+          {
+            "node": "Ответ feature",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Новичок? (NONE)": {
+      "main": [
+        [
+          {
+            "node": "Лейбл first-time-contributor",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Лейбл first-time-contributor": {
+      "main": [
+        [
+          {
+            "node": "Приветствие",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Вызов классификатора": {
+      "main": [
+        [
+          {
+            "node": "Маршрут",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ответ bug": {
+      "main": [
+        [
+          {
+            "node": "Сохранить Issue",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ответ task": {
+      "main": [
+        [
+          {
+            "node": "Сохранить Issue",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ответ feature": {
+      "main": [
+        [
+          {
+            "node": "Сохранить Issue",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Лейбл needs-triage": {
+      "main": [
+        [
+          {
+            "node": "Сохранить Issue",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Проверка дубликата": {
+      "main": [
+        [
+          {
+            "node": "Вызов классификатора",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "f75b7ced-85a4-44c8-ae08-3a7ebc64a47f",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "68dbbb4e8fa686c3fd4e9982ade6836edb66976f207553e7ac22df961581c78c"
+  },
+  "nodeGroups": [],
+  "id": "LE6WdBaJZgue7hE0",
+  "tags": []
+}

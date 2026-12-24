@@ -1,0 +1,828 @@
+{
+  "name": "Practice 7.2 — Weekly Statistics",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 9 * * MON"
+            }
+          ]
+        }
+      },
+      "name": "Понедельник 09:00 МСК",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "id": "fc1430d5-6ae4-41fc-8391-c6985205a62c",
+      "position": [
+        0,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "table",
+        "operation": "create",
+        "tableName": "weekly_stats",
+        "columns": {
+          "column": [
+            {
+              "name": "week_key"
+            },
+            {
+              "name": "repository"
+            },
+            {
+              "name": "week_start"
+            },
+            {
+              "name": "week_end"
+            },
+            {
+              "name": "issues_created",
+              "type": "number"
+            },
+            {
+              "name": "issues_closed",
+              "type": "number"
+            },
+            {
+              "name": "prs_created",
+              "type": "number"
+            },
+            {
+              "name": "prs_merged",
+              "type": "number"
+            },
+            {
+              "name": "by_type"
+            },
+            {
+              "name": "by_author"
+            }
+          ]
+        },
+        "options": {
+          "createIfNotExists": true
+        }
+      },
+      "name": "Таблица недель",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "id": "58f013a9-180f-47d9-8755-1e33127342ad",
+      "position": [
+        240,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Для ручной проверки истории сначала запустите с 2, затем с 1.\nconst weeksAgo = 0;\nconst repository = 'kSannux/ITMOv2';\nconst start = $now.setZone('Europe/Moscow').startOf('week').minus({weeks: weeksAgo});\nconst end = start.plus({weeks: 1}).minus({seconds: 1});\nconst utc = d => d.toUTC().toISO({suppressMilliseconds: true});\nconst key = date => repository + '#' + date.toISODate();\nreturn [{json: {repository, week_start: start.toISODate(), week_end: end.toISODate(),\n  week_key: key(start), previousKey: key(start.minus({weeks: 1})),\n  range: utc(start) + '..' + utc(end)}}];"
+      },
+      "name": "Даты недели",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "id": "54fe8bae-0c4e-4981-b979-fccd096f0cdf",
+      "position": [
+        496,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "numberInputs": 4
+      },
+      "name": "Все страницы",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "id": "1bdc48d8-a516-40ce-bc09-24dec5b811b4",
+      "position": [
+        1040,
+        384
+      ]
+    },
+    {
+      "parameters": {
+        "url": "https://api.github.com/search/issues",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "q",
+              "value": "={{ 'repo:' + $json.repository + ' is:issue created:' + $json.range }}"
+            },
+            {
+              "name": "per_page",
+              "value": "100"
+            },
+            {
+              "name": "sort",
+              "value": "created"
+            },
+            {
+              "name": "order",
+              "value": "asc"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          },
+          "pagination": {
+            "pagination": {
+              "parameters": {
+                "parameters": [
+                  {
+                    "name": "page",
+                    "value": "={{ $pageCount + 1 }}"
+                  }
+                ]
+              },
+              "paginationCompleteWhen": "other",
+              "completeExpression": "={{ $response.body.items.length < 100 || ($pageCount + 1) * 100 >= $response.body.total_count }}",
+              "limitPagesFetched": true,
+              "maxRequests": 10,
+              "requestInterval": 1200
+            }
+          }
+        }
+      },
+      "name": "Созданные Issues",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "id": "d229e683-b23e-4e3c-a5d3-ebe79a088d76",
+      "position": [
+        768,
+        112
+      ],
+      "credentials": {
+        "githubApi": {
+          "id": "JaAQ86T6iVIGI1wj",
+          "name": "GitHub account 8"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "https://api.github.com/search/issues",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "q",
+              "value": "={{ 'repo:' + $json.repository + ' is:issue closed:' + $json.range }}"
+            },
+            {
+              "name": "per_page",
+              "value": "100"
+            },
+            {
+              "name": "sort",
+              "value": "created"
+            },
+            {
+              "name": "order",
+              "value": "asc"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          },
+          "pagination": {
+            "pagination": {
+              "parameters": {
+                "parameters": [
+                  {
+                    "name": "page",
+                    "value": "={{ $pageCount + 1 }}"
+                  }
+                ]
+              },
+              "paginationCompleteWhen": "other",
+              "completeExpression": "={{ $response.body.items.length < 100 || ($pageCount + 1) * 100 >= $response.body.total_count }}",
+              "limitPagesFetched": true,
+              "maxRequests": 10,
+              "requestInterval": 1200
+            }
+          }
+        }
+      },
+      "name": "Закрытые Issues",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "id": "23895b72-0e4c-41b0-aadf-0b1b3696d0e4",
+      "position": [
+        768,
+        304
+      ],
+      "credentials": {
+        "githubApi": {
+          "id": "JaAQ86T6iVIGI1wj",
+          "name": "GitHub account 8"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "https://api.github.com/search/issues",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "q",
+              "value": "={{ 'repo:' + $json.repository + ' is:pr created:' + $json.range }}"
+            },
+            {
+              "name": "per_page",
+              "value": "100"
+            },
+            {
+              "name": "sort",
+              "value": "created"
+            },
+            {
+              "name": "order",
+              "value": "asc"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          },
+          "pagination": {
+            "pagination": {
+              "parameters": {
+                "parameters": [
+                  {
+                    "name": "page",
+                    "value": "={{ $pageCount + 1 }}"
+                  }
+                ]
+              },
+              "paginationCompleteWhen": "other",
+              "completeExpression": "={{ $response.body.items.length < 100 || ($pageCount + 1) * 100 >= $response.body.total_count }}",
+              "limitPagesFetched": true,
+              "maxRequests": 10,
+              "requestInterval": 1200
+            }
+          }
+        }
+      },
+      "name": "Созданные PR",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "id": "5f1f16fe-37e0-4167-8dd2-e178d1b9b71a",
+      "position": [
+        768,
+        512
+      ],
+      "credentials": {
+        "githubApi": {
+          "id": "JaAQ86T6iVIGI1wj",
+          "name": "GitHub account 8"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "https://api.github.com/search/issues",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "q",
+              "value": "={{ 'repo:' + $json.repository + ' is:pr merged:' + $json.range }}"
+            },
+            {
+              "name": "per_page",
+              "value": "100"
+            },
+            {
+              "name": "sort",
+              "value": "created"
+            },
+            {
+              "name": "order",
+              "value": "asc"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          },
+          "pagination": {
+            "pagination": {
+              "parameters": {
+                "parameters": [
+                  {
+                    "name": "page",
+                    "value": "={{ $pageCount + 1 }}"
+                  }
+                ]
+              },
+              "paginationCompleteWhen": "other",
+              "completeExpression": "={{ $response.body.items.length < 100 || ($pageCount + 1) * 100 >= $response.body.total_count }}",
+              "limitPagesFetched": true,
+              "maxRequests": 10,
+              "requestInterval": 1200
+            }
+          }
+        }
+      },
+      "name": "Смёрженные PR",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "id": "0f8fb558-cd7c-4d7f-af9d-068f825053f0",
+      "position": [
+        768,
+        704
+      ],
+      "credentials": {
+        "githubApi": {
+          "id": "JaAQ86T6iVIGI1wj",
+          "name": "GitHub account 8"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const {repository,week_key,week_start,week_end} = $('Даты недели').first().json;\nconst metrics = ['issues_created','issues_closed','prs_created','prs_merged'];\nconst totals = {week_key,repository,week_start,week_end};\nconst empty = () => Object.fromEntries(metrics.map(k => [k,0]));\nconst authors = new Map();\nconst types = {bug:empty(),task:empty(),feature:empty(),'needs-triage':empty(),other:empty()};\nfunction issueType(item) {\n  const labels = new Set((item.labels ?? []).map(l => (l.name ?? l).toLowerCase()));\n  if (labels.has('needs-triage')) return 'needs-triage';\n  if (labels.has('bug')) return 'bug';\n  if (labels.has('task')) return 'task';\n  if (labels.has('feature-request') || labels.has('feature')) return 'feature';\n  return 'other';\n}\nconst sources = ['Созданные Issues','Закрытые Issues','Созданные PR','Смёрженные PR'];\nfor (const [i,name] of sources.entries()) {\n  const pages = $(name).all().map(item => item.json);\n  const rows = pages.flatMap(p => p.items);\n  const count = pages[0]?.total_count;\n  if (pages.some(p => p.incomplete_results || p.total_count !== count) || rows.length !== count || new Set(rows.map(r => r.id)).size !== count) {\n    throw new Error(name + ': GitHub вернул неполный набор данных. Повторите запрос или сократите период (лимит поиска 1000 результатов).');\n  }\n  const key = metrics[i];\n  totals[key] = count;\n  for (const row of rows) {\n    const login = row.user?.login ?? 'Без автора';\n    if (!authors.has(login)) authors.set(login,empty());\n    authors.get(login)[key]++;\n    if (i < 2) types[issueType(row)][key]++;\n  }\n}\nreturn [{json: {...totals,by_type:JSON.stringify(types),by_author:JSON.stringify(Object.fromEntries(authors))}}];"
+      },
+      "name": "Статистика",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "id": "d6209160-8afa-40d9-8fec-00337c6fd60d",
+      "position": [
+        1280,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "upsert",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Таблица недель').first().json.id }}"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "week_key",
+              "keyValue": "={{ $json.week_key }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "week_key",
+              "displayName": "week_key",
+              "type": "string",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "repository",
+              "displayName": "repository",
+              "type": "string",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "week_start",
+              "displayName": "week_start",
+              "type": "string",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "week_end",
+              "displayName": "week_end",
+              "type": "string",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "issues_created",
+              "displayName": "issues_created",
+              "type": "number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "issues_closed",
+              "displayName": "issues_closed",
+              "type": "number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "prs_created",
+              "displayName": "prs_created",
+              "type": "number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "prs_merged",
+              "displayName": "prs_merged",
+              "type": "number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "by_type",
+              "displayName": "by_type",
+              "type": "string",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "by_author",
+              "displayName": "by_author",
+              "type": "string",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "name": "Сохранить неделю",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "id": "6109a6c3-97f0-427c-ac65-6d5e99958d91",
+      "position": [
+        1520,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Таблица недель').first().json.id }}"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "week_key",
+              "keyValue": "={{ $('Даты недели').first().json.previousKey }}"
+            }
+          ]
+        },
+        "limit": 1
+      },
+      "name": "Прошлая неделя",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "id": "43838263-de97-4905-8505-a2d89e20fe1d",
+      "position": [
+        1744,
+        400
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const now = $('Статистика').first().json;\nconst old = $input.first().json;\nconst hasPrevious = old.week_key === $('Даты недели').first().json.previousKey;\nconst names = {issues_created:'Создано Issues',issues_closed:'Закрыто Issues',prs_created:'Создано PR',prs_merged:'Слито PR'};\nconst metrics = Object.entries(names).map(([key,name]) => {\n  const previous = hasPrevious && Number.isFinite(old[key]) ? old[key] : null;\n  return {name,current:now[key],previous,delta:previous === null ? null : now[key]-previous};\n});\nconst types = JSON.parse(now.by_type);\nconst authors = JSON.parse(now.by_author);\nreturn [{json:{repository:now.repository,period:now.week_start+' — '+now.week_end,\n  metrics,hasPrevious,types,authors,summary:JSON.stringify({metrics,types,authorCount:Object.keys(authors).length})}}];"
+      },
+      "name": "Сравнение недель",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "id": "2a67e1a7-75a6-424b-b6e3-5e9ebeeb35e1",
+      "position": [
+        1984,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Составь короткий комментарий к еженедельному отчёту GitHub по-русски. Верни 2–3 предложения простым текстом, без заголовков и разметки. Используй только числа из JSON. current — за отчётную неделю, previous — за предшествующую, delta — разница. Если previous равен null, не утверждай, что есть рост или спад. Укажи наиболее заметное изменение и один конкретный вывод. Не выдумывай причины. Данные: {{ $json.summary }}"
+      },
+      "name": "AI-комментарий недели",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.4,
+      "id": "dcf57eeb-0446-4759-a009-1609aeff0bb4",
+      "position": [
+        2208,
+        400
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-6.3-astra",
+          "cachedResultName": "gpt-6.3-astra"
+        },
+        "options": {}
+      },
+      "name": "Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "id": "7ff273b7-1bc1-4234-b96d-9877dc4dcc5e",
+      "position": [
+        2288,
+        640
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "SnAytrtHpiaAm2cw",
+          "name": "Unnamed credential"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const report = $('Сравнение недель').first().json;\nconst {repository,period,metrics,hasPrevious,types,authors} = report;\nconst result = $input.first().json;\nconst text = String(result.text || result.output || '').trim();\nconst escape = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');\nconst sign = n => n === null ? '—' : n > 0 ? '+' + n : String(n);\nfunction table(headers,rows) {\n  const row = (cells,header) => '<tr>'+cells.map((cell,i) => {\n    const tag = header ? 'th' : 'td';\n    const style = 'padding:8px;border:1px solid #d8e0eb;text-align:'+(i ? 'right' : 'left')+(header ? ';background:#e9f1fc' : '');\n    return `<${tag} style=\"${style}\">${escape(cell)}</${tag}>`;\n  }).join('')+'</tr>';\n  return '<table style=\"border-collapse:collapse;width:100%;font-size:14px\">'+row(headers,true)+rows.map(r=>row(r,false)).join('')+'</table>';\n}\nconst summary = metrics.map(m=>[m.name,m.current,m.previous ?? '—',sign(m.delta)]);\nconst typeRows = Object.entries(types).map(([k,v])=>[k,v.issues_created,v.issues_closed]);\nconst authorRows = Object.entries(authors).map(([k,v])=>[k,v.issues_created,v.issues_closed,v.prs_created,v.prs_merged]);\nconst html = `<div style=\"font:15px/1.5 Arial,sans-serif;color:#142f50;max-width:700px;margin:auto\">\n<h2>${escape(repository)} · Итоги недели</h2><p>${escape(period)}</p>\n${table(['Показатель','За неделю','Неделей ранее','Δ'],summary)}\n${hasPrevious ? '' : '<p>Статистика предыдущей недели ещё не сохранена.</p>'}\n<h3>Issues по типам</h3>${table(['Тип','Создано','Закрыто'],typeRows)}\n<h3>По авторам Issues и PR</h3>${authorRows.length ? table(['Автор','Создано Issues','Закрыто Issues','Создано PR','Слито PR'],authorRows) : '<p>За неделю событий не было.</p>'}\n<h3>AI-комментарий недели</h3><p>${escape(text || 'Модель не вернула комментарий. Проверьте запуск AI-ноды в n8n.').replace(/\\n/g,'<br>')}</p></div>`;\nreturn [{json:{subject:`${repository} · Отчёт за ${period}`,html}}];"
+      },
+      "name": "HTML-отчёт",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "id": "3795911d-0276-4559-89e6-dae37966f704",
+      "position": [
+        2576,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "nik207b@gmail.com",
+        "subject": "={{ $json.subject }}",
+        "message": "={{ $json.html }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "name": "Отправить через Gmail",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "id": "15ed1e02-88db-491f-9b83-c9cae10c38fc",
+      "position": [
+        2800,
+        400
+      ],
+      "webhookId": "83934015-c6b3-4046-97f4-a98124b19596",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "nV5JxO9MhumFVqy7",
+          "name": "Gmail account 42"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Понедельник 09:00 МСК": {
+      "main": [
+        [
+          {
+            "node": "Таблица недель",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Таблица недель": {
+      "main": [
+        [
+          {
+            "node": "Даты недели",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Даты недели": {
+      "main": [
+        [
+          {
+            "node": "Созданные Issues",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Закрытые Issues",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Созданные PR",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Смёрженные PR",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Созданные Issues": {
+      "main": [
+        [
+          {
+            "node": "Все страницы",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Закрытые Issues": {
+      "main": [
+        [
+          {
+            "node": "Все страницы",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Созданные PR": {
+      "main": [
+        [
+          {
+            "node": "Все страницы",
+            "type": "main",
+            "index": 2
+          }
+        ]
+      ]
+    },
+    "Смёрженные PR": {
+      "main": [
+        [
+          {
+            "node": "Все страницы",
+            "type": "main",
+            "index": 3
+          }
+        ]
+      ]
+    },
+    "Все страницы": {
+      "main": [
+        [
+          {
+            "node": "Статистика",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Статистика": {
+      "main": [
+        [
+          {
+            "node": "Сохранить неделю",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Сохранить неделю": {
+      "main": [
+        [
+          {
+            "node": "Прошлая неделя",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Прошлая неделя": {
+      "main": [
+        [
+          {
+            "node": "Сравнение недель",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Сравнение недель": {
+      "main": [
+        [
+          {
+            "node": "AI-комментарий недели",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI-комментарий недели",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI-комментарий недели": {
+      "main": [
+        [
+          {
+            "node": "HTML-отчёт",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTML-отчёт": {
+      "main": [
+        [
+          {
+            "node": "Отправить через Gmail",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "6d593529-81fe-4a3e-8d42-9d923d00b399",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "68dbbb4e8fa686c3fd4e9982ade6836edb66976f207553e7ac22df961581c78c"
+  },
+  "nodeGroups": [],
+  "id": "c9iTGqnaT21R9h40",
+  "tags": []
+}
